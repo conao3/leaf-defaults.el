@@ -1,11 +1,16 @@
-#+title: leaf-defaults.el
 #+author: Naoya Yamashita
 
-Shareable default configurations for leaf.el packages.
+#+html: <p align="center"><img src="docs/assets/banner.png" alt="leaf-defaults.el: Default settings for leaf.el packages in Emacs" width="880"></p>
 
-[[https://github.com/conao3/leaf-defaults.el/blob/master/LICENSE][https://img.shields.io/github/license/conao3/leaf-defaults.el.svg?style=flat-square]]
-[[https://github.com/conao3/leaf-defaults.el/releases][https://img.shields.io/github/tag/conao3/leaf-defaults.el.svg?style=flat-square]]
-[[https://github.com/conao3/leaf-defaults.el/actions][https://github.com/conao3/leaf-defaults.el/workflows/Main%20workflow/badge.svg]]
+#+html: <p align="center"><strong>Default settings for leaf.el packages in Emacs</strong></p>
+
+#+html: <p align="center"><a href="https://github.com/conao3/leaf-defaults.el/actions/workflows/test.yml"><img src="https://github.com/conao3/leaf-defaults.el/actions/workflows/test.yml/badge.svg?branch=master" alt="CI"></a> <a href="https://elispore.conao3.com/?q=repo:conao3/leaf-defaults.el"><img src="https://img.shields.io/static/v1?label=elispore&message=leaf-defaults.el&color=c96442" alt="Elispore"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/leaf-defaults.el" alt="License"></a> <a href="leaf-defaults.el"><img src="https://img.shields.io/badge/Emacs-26.1%2B-7F5AB6" alt="Emacs 26.1+"></a> <a href="https://github.com/conao3/leaf-defaults.el/stargazers"><img src="https://img.shields.io/github/stars/conao3/leaf-defaults.el?style=flat" alt="GitHub stars"></a></p>
+
+#+html: <p align="center"><a href="#installation">Installation</a> | <a href="#usage">Usage</a> | <a href="#contributing">Contributing</a> | <a href="#license">License</a></p>
+
+#+html: <h1>leaf-defaults.el</h1>
+
+Shareable default configurations for leaf.el packages.
 
 * Overview
 
