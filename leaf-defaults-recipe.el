@@ -23,13 +23,11 @@
 
 ;; To use this module, add below code to your init.el
 
-;;   ;; reqire this module and initialize dependency.
-;;   (require 'leaf-defaults-recipe)
-;;   (leaf-defaults-recipe--leaf/leaf-keyword)
+;;   (require 'leaf-defaults)
+;;   (leaf-defaults-init)
 
-;;   ;; load prepared configures you want.
 ;;   (leaf-defaults-recipe--leaf-defaults/base)
-;;   (leaf-defaults-recipe--leaf/ivy)
+;;   (leaf ivy :defaults t)
 
 ;;; Code:
 
@@ -125,7 +123,8 @@
     :added "2020-12-05"
     :url "http://company-mode.github.io/"
     :emacs>= 24.3
-    :ensure t
+    :ensure t blackout
+    :init (require 'blackout)
     :blackout t
     :leaf-defer nil
     :bind ((company-active-map
@@ -149,8 +148,8 @@
     :doc "tools for customizing Emacs and Lisp packages"
     :tag "builtin" "faces" "help"
     :added "2020-12-04"
-    :custom `((custom-file \,
-                           (locate-user-emacs-file "custom.el"))))
+    :config
+    (customize-set-variable 'custom-file (locate-user-emacs-file "custom.el")))
 
   (leaf cus-start
     :convert-defaults t
@@ -171,16 +170,17 @@
              (ring-bell-function quote ignore)
              (scroll-conservatively . 100)
              (scroll-preserve-screen-position . t)
-             (text-quoting-style quote straight)
              (truncate-lines . t)
              (menu-bar-mode . t)
              (use-dialog-box)
              (use-file-dialog)
              (tool-bar-mode)
-             (scroll-bar-mode)
-             (indent-tabs-mode))
+             (scroll-bar-mode))
     :config
-    (defalias 'yes-or-no-p #'y-or-n-p)
+    (setq-default indent-tabs-mode nil)
+    (customize-set-variable 'text-quoting-style 'straight)
+    (when (boundp 'use-short-answers)
+      (customize-set-variable 'use-short-answers t))
     (keyboard-translate 8 127))
 
   (leaf ddskk-posframe
@@ -192,7 +192,7 @@
     :url "https://github.com/conao3/ddskk-posframe.el"
     :emacs>= 26.1
     :ensure t
-    :after posframe ddskk
+    :after skk
     :global-minor-mode t)
 
   (leaf delsel
@@ -207,17 +207,18 @@
     :doc "file input and output commands for Emacs"
     :tag "builtin"
     :added "2020-12-05"
-    :custom `((auto-save-timeout . 15)
+    :custom ((auto-save-timeout . 15)
               (auto-save-interval . 60)
-              (auto-save-file-name-transforms quote
-                                              ((".*" ,(locate-user-emacs-file "backup/")
-                                                t)))
-              (backup-directory-alist quote
-                                      ((".*" \,
-                                        (locate-user-emacs-file "backup"))
-                                       (,tramp-file-name-regexp)))
               (version-control . t)
-              (delete-old-versions . t)))
+              (delete-old-versions . t))
+    :config
+    (let ((directory (locate-user-emacs-file "backup/")))
+      (make-directory directory t)
+      (customize-set-variable 'auto-save-file-name-transforms
+                              (list (list ".*" directory t)))
+      (customize-set-variable 'backup-directory-alist
+                              (list (list tramp-file-name-regexp)
+                                    (cons "." (directory-file-name directory))))))
 
   (leaf flycheck
     :convert-defaults t
@@ -234,13 +235,14 @@
 
   (leaf ivy
     :convert-defaults t
-    :doc "Incremental Vertical completYon"
+    :doc "Incremental vertical completion"
     :req "emacs-24.5"
     :tag "matching" "emacs>=24.5"
     :added "2020-12-05"
     :url "https://github.com/abo-abo/swiper"
     :emacs>= 24.5
-    :ensure t
+    :ensure t blackout
+    :init (require 'blackout)
     :blackout t
     :leaf-defer nil
     :custom ((ivy-initial-inputs-alist)
@@ -305,7 +307,6 @@
     :added "2020-12-25"
     :url "https://github.com/conao3/leaf-keywords.el"
     :emacs>= 24.4
-    :ensure t
     :after leaf
     :config
     (leaf el-get
@@ -326,7 +327,7 @@
 
   (leaf posframe
     :convert-defaults t
-    :when window-system
+    :when (display-graphic-p)
     :doc "Pop a posframe (just a frame) at point"
     :req "emacs-26"
     :tag "tooltip" "convenience" "emacs>=26"
@@ -361,8 +362,9 @@
     :doc "process Emacs shell arguments"
     :tag "builtin" "internal"
     :added "2020-12-05"
-    :custom `((auto-save-list-file-prefix \,
-                                          (locate-user-emacs-file "backup/.saves-")))))
+    :config
+    (customize-set-variable 'auto-save-list-file-prefix
+                            (locate-user-emacs-file "backup/.saves-"))))
 
 
 

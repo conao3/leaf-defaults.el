@@ -26,6 +26,7 @@
 ;;; Code:
 
 (require 'cort)
+(require 'cl-lib)
 (require 'leaf)
 (require 'leaf-keywords)
 (require 'leaf-defaults)
@@ -81,6 +82,53 @@
        :defaults garario3)
      (prog1 'helm
        (leaf-handler-package helm helm nil)))))
+
+(cort-deftest leaf-defaults/bundled-preset
+  '((:equal
+     (cl-letf (((symbol-function 'show-paren-mode) #'ignore))
+       (let ((show-paren-delay 0.5))
+         (eval '(leaf paren :defaults t))
+         show-paren-delay))
+     0.1)))
+
+(cort-deftest leaf-defaults/runtime-paths
+  '((:equal
+     (let ((user-emacs-directory (file-name-as-directory
+                                  (make-temp-file "leaf-defaults-test-" t)))
+           (auto-save-timeout auto-save-timeout)
+           (auto-save-interval auto-save-interval)
+           custom-file auto-save-list-file-prefix
+           auto-save-file-name-transforms backup-directory-alist
+           version-control delete-old-versions)
+       (unwind-protect
+           (progn
+             (eval '(leaf cus-edit :defaults t))
+             (eval '(leaf files :defaults t))
+             (eval '(leaf startup :defaults t))
+             (list (file-relative-name custom-file user-emacs-directory)
+                   (file-relative-name auto-save-list-file-prefix user-emacs-directory)
+                   (file-relative-name (cadar auto-save-file-name-transforms)
+                                       user-emacs-directory)
+                   (file-relative-name
+                    (assoc-default "/tmp/leaf-example" backup-directory-alist #'string-match)
+                    user-emacs-directory)
+                   (assoc-default "/ssh:example.com:/leaf-example" backup-directory-alist
+                                  #'string-match)
+                   (file-directory-p (cadar auto-save-file-name-transforms))))
+         (delete-directory user-emacs-directory t)))
+     '("custom.el" "backup/.saves-" "backup/" "backup" nil t))))
+
+(cort-deftest leaf-defaults/ddskk-after-skk
+  '((:equal
+     (let ((features (cons 'skk (delq 'ddskk (copy-sequence features))))
+           (package-selected-packages nil)
+           enabled)
+       (cl-letf (((symbol-function 'package-installed-p) (lambda (&rest _) t))
+                 ((symbol-function 'ddskk-posframe-mode)
+                  (lambda (arg) (setq enabled arg))))
+         (eval '(leaf ddskk-posframe :defaults t)))
+       enabled)
+     1)))
 
 (cort-deftest-generate leaf/convert-defaults :macroexpand
   '(((leaf leaf

@@ -32,6 +32,13 @@
 (require 'leaf)
 (require 'leaf-keywords)
 
+(dolist (name '(company cus-edit cus-start ddskk-posframe delsel files flycheck
+                ivy leaf-keywords paren posframe simple skk startup))
+  (autoload (intern (format "leaf-keywords-defaults--leaf/%s" name))
+    "leaf-defaults-recipe"))
+
+(autoload 'leaf-defaults-recipe--leaf-defaults/base "leaf-defaults-recipe")
+
 (defgroup leaf-defaults nil
   "Awesome leaf config collections."
   :group 'convenience
@@ -78,7 +85,7 @@
 
 ;;;###autoload
 (defun leaf-defaults-init (&optional force)
-  "Initialize `leaf-defaults', add :defaults, :convert-defaults for `leaf.'.
+  "Add the :defaults and :convert-defaults keywords to `leaf'.
 If FORCE is non-nil, append our element without any conditions."
   (when (or force (not leaf-defaults-init-frg))
     (setq leaf-keywords-before-protection
