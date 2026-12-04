@@ -83,20 +83,27 @@
 
 (defvar leaf-defaults-init-frg nil)
 
+(defvar leaf-defaults--registered nil
+  "Entries last added to each `leaf-keywords' extension variable.")
+
 ;;;###autoload
 (defun leaf-defaults-init (&optional force)
   "Add the :defaults and :convert-defaults keywords to `leaf'.
-If FORCE is non-nil, append our element without any conditions."
+If FORCE is non-nil, replace the previous registrations with current settings."
   (when (or force (not leaf-defaults-init-frg))
-    (setq leaf-keywords-before-protection
-          (append leaf-defaults-before-protection leaf-keywords-before-protection))
-
-    (setq leaf-keywords-after-conditions
-          (append leaf-defaults-after-conditions leaf-keywords-after-conditions))
-
-    (setq leaf-keywords-normalize
-          (append leaf-defaults-normalize leaf-keywords-normalize))
-
+    (dolist (entry '((leaf-keywords-before-protection . leaf-defaults-before-protection)
+                     (leaf-keywords-after-conditions . leaf-defaults-after-conditions)
+                     (leaf-keywords-normalize . leaf-defaults-normalize)))
+      (let* ((target (car entry))
+             (previous (alist-get target leaf-defaults--registered))
+             (current (copy-tree (symbol-value (cdr entry))))
+             (entries (symbol-value target))
+             (start (and previous (cl-search previous entries :test #'eq))))
+        (when start
+          (setq entries (append (cl-subseq entries 0 start)
+                                (nthcdr (+ start (length previous)) entries))))
+        (set target (append current entries))
+        (setf (alist-get target leaf-defaults--registered) current)))
     (leaf-keywords-init))
 
   (setq leaf-defaults-init-frg t))

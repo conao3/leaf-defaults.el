@@ -113,6 +113,16 @@
   (leaf-defaults-recipe--generate
     :base cus-edit cus-start delsel files paren simple startup flycheck company))
 
+(defun leaf-defaults-recipe--load-posframe (frame)
+  "Load posframe when FRAME supports graphical display."
+  (when (display-graphic-p frame)
+    (with-selected-frame frame
+      (leaf posframe
+        :ensure t
+        :require t))
+    (when (featurep 'posframe)
+      (remove-hook 'after-make-frame-functions #'leaf-defaults-recipe--load-posframe))))
+
 (leaf leaf-manager
   :config
   (leaf company
@@ -327,15 +337,17 @@
 
   (leaf posframe
     :convert-defaults t
-    :when (display-graphic-p)
     :doc "Pop a posframe (just a frame) at point"
     :req "emacs-26"
     :tag "tooltip" "convenience" "emacs>=26"
     :added "2020-12-25"
     :url "https://github.com/tumashu/posframe"
     :emacs>= 26
-    :ensure t
-    :require t)
+    :config
+    (let ((frame (cl-find-if #'display-graphic-p (frame-list))))
+      (cond (frame (leaf-defaults-recipe--load-posframe frame))
+            ((daemonp)
+             (add-hook 'after-make-frame-functions #'leaf-defaults-recipe--load-posframe)))))
 
   (leaf simple
     :convert-defaults t

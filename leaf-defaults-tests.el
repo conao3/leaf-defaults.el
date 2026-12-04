@@ -153,6 +153,54 @@
            (require 'leaf)
            (package-init)))))))
 
+(cort-deftest leaf-defaults/force-init
+  '((:equal
+     (let ((leaf-defaults--registered (copy-alist leaf-defaults--registered))
+           (leaf-keywords-before-protection leaf-keywords-before-protection)
+           (leaf-keywords-after-conditions leaf-keywords-after-conditions)
+           (leaf-keywords-normalize leaf-keywords-normalize)
+           (leaf-keywords leaf-keywords)
+           (leaf-normalize leaf-normalize))
+       (let* ((form '(leaf example :convert-defaults t :config (ignore)))
+              (expected (macroexpand-1 form)))
+         (leaf-defaults-init t)
+         (leaf-defaults-init t)
+         (list (equal (macroexpand-1 form) expected)
+               (let ((leaf-defaults-before-protection nil))
+                 (leaf-defaults-init t)
+                 (memq :convert-defaults leaf-keywords)))))
+     '(t nil))))
+
+(cort-deftest leaf-defaults/posframe-after-graphic-frame
+  '((:equal
+     (progn
+       (require 'leaf-defaults-recipe)
+       (let ((after-make-frame-functions nil)
+             (package-selected-packages nil)
+             (original-require (symbol-function 'require))
+             as-daemon graphic terminal-hook terminal-loads
+             (loads 0))
+         (cl-letf (((symbol-value 'features) (remq 'posframe features))
+                   ((symbol-function 'daemonp) (lambda () as-daemon))
+                   ((symbol-function 'display-graphic-p) (lambda (&optional _) graphic))
+                   ((symbol-function 'package-installed-p) (lambda (&rest _) t))
+                   ((symbol-function 'require)
+                    (lambda (feature &rest args)
+                      (if (eq feature 'posframe)
+                          (progn (cl-incf loads) (provide feature))
+                        (apply original-require feature args)))))
+           (eval '(leaf posframe :defaults t))
+           (setq terminal-hook after-make-frame-functions
+                 as-daemon t)
+           (eval '(leaf posframe :defaults t))
+           (run-hook-with-args 'after-make-frame-functions (selected-frame))
+           (setq terminal-loads loads
+                 graphic t)
+           (run-hook-with-args 'after-make-frame-functions (selected-frame))
+           (run-hook-with-args 'after-make-frame-functions (selected-frame))
+           (list terminal-hook terminal-loads loads after-make-frame-functions))))
+     '(nil 0 1 nil))))
+
 ;; (provide 'leaf-defaults-tests)
 
 ;;; leaf-defaults-tests.el ends here
