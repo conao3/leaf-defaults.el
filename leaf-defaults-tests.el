@@ -85,10 +85,12 @@
 
 (cort-deftest leaf-defaults/bundled-preset
   '((:equal
-     (cl-letf (((symbol-function 'show-paren-mode) #'ignore))
-       (let ((show-paren-delay 0.5))
-         (eval '(leaf paren :defaults t))
-         show-paren-delay))
+     (progn
+       (require 'paren)
+       (cl-letf (((symbol-function 'show-paren-mode) #'ignore))
+         (let ((show-paren-delay 0.5))
+           (eval '(leaf paren :defaults t))
+           show-paren-delay)))
      0.1)))
 
 (cort-deftest leaf-defaults/runtime-paths
@@ -120,10 +122,10 @@
 
 (cort-deftest leaf-defaults/ddskk-after-skk
   '((:equal
-     (let ((features (cons 'skk (delq 'ddskk (copy-sequence features))))
-           (package-selected-packages nil)
+     (let ((package-selected-packages nil)
            enabled)
-       (cl-letf (((symbol-function 'package-installed-p) (lambda (&rest _) t))
+       (cl-letf (((symbol-value 'features) (cons 'skk (remq 'ddskk features)))
+                 ((symbol-function 'package-installed-p) (lambda (&rest _) t))
                  ((symbol-function 'ddskk-posframe-mode)
                   (lambda (arg) (setq enabled arg))))
          (eval '(leaf ddskk-posframe :defaults t)))
