@@ -32,12 +32,46 @@
 (require 'leaf)
 (require 'leaf-keywords)
 
-(dolist (name '(company cus-edit cus-start ddskk-posframe delsel files flycheck
-                ivy leaf-keywords paren posframe simple skk startup))
-  (autoload (intern (format "leaf-keywords-defaults--leaf/%s" name))
-    "leaf-defaults-recipe"))
+(defconst leaf-defaults--presets
+  '(company cus-edit cus-start ddskk-posframe delsel files flycheck
+    ivy leaf-keywords paren posframe simple skk startup)
+  "Package names with bundled presets.")
 
-(autoload 'leaf-defaults-recipe--leaf-defaults/base "leaf-defaults-recipe")
+(defconst leaf-defaults--bundles
+  '((base cus-edit cus-start delsel files paren simple startup flycheck company))
+  "Bundled presets grouped by bundle name, in application order.")
+
+(defun leaf-defaults-available-presets (&optional bundle)
+  "Return a list of built-in preset package symbols.
+With BUNDLE, return the presets in that bundle in application order.
+Signal a user error for an unknown BUNDLE.  The returned list is a copy.
+This function does not load or apply any presets."
+  (copy-sequence
+   (if bundle
+       (cdr (or (assq bundle leaf-defaults--bundles)
+                (user-error "Unknown leaf defaults bundle: %S" bundle)))
+     leaf-defaults--presets)))
+
+(defun leaf-defaults-available-bundles ()
+  "Return a list of built-in bundle symbols without loading any presets."
+  (mapcar #'car leaf-defaults--bundles))
+
+(defun leaf-defaults--provider-name (package provider)
+  "Return the qualified name of PROVIDER for PACKAGE."
+  (format "%s/%s" (if (eq provider t) 'leaf provider) package))
+
+(defun leaf-defaults--provider-function (package provider)
+  "Return the function symbol for PROVIDER's preset for PACKAGE."
+  (intern (concat "leaf-keywords-defaults--"
+                  (leaf-defaults--provider-name package provider))))
+
+(dolist (name leaf-defaults--presets)
+  (autoload (leaf-defaults--provider-function name t) "leaf-defaults-recipe"))
+
+(defconst leaf-defaults--base-bundle-entry 'leaf-defaults-recipe--leaf-defaults/base
+  "Legacy entry point for applying the base bundle.")
+
+(autoload leaf-defaults--base-bundle-entry "leaf-defaults-recipe")
 
 (defgroup leaf-defaults nil
   "Awesome leaf config collections."
@@ -63,19 +97,19 @@
   :group 'leaf-defaults)
 
 (defcustom leaf-defaults-normalize
-  '(((memq leaf--key '(:defaults))
-     (let ((ret (delete-dups (leaf-flatten leaf--value))))
-       (when (car ret)
-         (mapcar
-          (lambda (elm)
-            (intern (format "leaf-keywords-defaults--%s/%s" (if (eq t elm) "leaf" elm) leaf--name)))
-          (delete nil ret)))))
+  '(((eq leaf--key :defaults)
+     (let ((providers (leaf-flatten leaf--value)))
+       (when (car providers)
+         (delete-dups
+          (mapcar (lambda (provider)
+                    (leaf-defaults--provider-function leaf--name provider))
+                  (delq nil providers))))))
 
-    ((memq leaf--key '(:convert-defaults))
-     (let* ((key (car leaf--value))
-            (sym (intern (format "%s/%s" (if (eq t key) "leaf" key) leaf--name))))
-       `(,(intern (format "leaf-keywords-defaults--%s" sym))
-         . ,(format "Default config for %s." sym)))))
+    ((eq leaf--key :convert-defaults)
+     (let ((provider (car leaf--value)))
+       (cons (leaf-defaults--provider-function leaf--name provider)
+             (format "Default config for %s."
+                     (leaf-defaults--provider-name leaf--name provider))))))
   "Additional `leaf-normalize'."
   :set #'leaf-keywords-set-normalize
   :type 'sexp

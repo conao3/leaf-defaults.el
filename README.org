@@ -41,64 +41,55 @@ Using leaf.el:
 
 ** The :defaults Keyword
 
-The =:defaults= keyword calls dynamically named functions that apply pre-configured settings to a package. When set to =t=, it uses the built-in leaf defaults. You can also specify custom configuration providers.
+The =:defaults= keyword applies one or more presets to a package.
+Use =t= for the built-in provider, or give a provider name for a custom preset.
+Providers run in the order listed; repeated providers run only once.
+A leading =nil= disables the keyword.
 
-*** Basic Usage
+*** Built-in Presets
 
-Apply built-in defaults:
+Apply the built-in parenthesis highlighting preset:
 
 #+begin_src emacs-lisp
-(leaf company
-  :ensure t
-  :defaults t)
+(leaf paren :defaults t)
 #+end_src
 
-This expands to:
+=:defaults= respects enclosing conditions:
 
 #+begin_src emacs-lisp
-(prog1 'company
-  (leaf-handler-package company company nil)
-  (leaf-keywords-defaults--leaf/company))
-#+end_src
-
-*** Custom Configuration Providers
-
-Specify one or more configuration providers:
-
-#+begin_src emacs-lisp
-;; Single provider
-(leaf helm
-  :ensure t
-  :defaults conao3)
-
-;; Multiple providers
-(leaf helm
-  :ensure t
-  :defaults conao3 other-user)
-#+end_src
-
-*** Combining with Conditions
-
-The =:defaults= keyword respects conditional keywords:
-
-#+begin_src emacs-lisp
-(leaf helm
+(leaf paren
   :when (display-graphic-p)
-  :ensure t
   :defaults t)
 #+end_src
 
-** Included Package Configurations
+*** Custom Providers
 
-The package ships with sensible defaults for common packages:
+Use =:convert-defaults= to define a named preset without running it. Use the
+same name in =:defaults= to apply it later:
 
-- =company= - Completion framework with optimized settings
-- =flycheck= - On-the-fly syntax checking
-- =ivy= / =swiper= / =counsel= - Completion and search
-- =paren= - Parenthesis highlighting
-- Built-in packages: =cus-edit=, =cus-start=, =delsel=, =files=, =simple=, =startup=
+#+begin_src emacs-lisp
+(leaf paren
+  :convert-defaults my-settings
+  :custom ((show-paren-delay . 0)))
 
-Load a bundle of base configurations:
+;; Apply the built-in preset first, then override its delay.
+(leaf paren :defaults t my-settings)
+#+end_src
+
+** Finding Presets and Bundles
+
+List the built-in package and bundle names without loading or applying the
+recipes:
+
+#+begin_src emacs-lisp
+(leaf-defaults-available-presets)
+(leaf-defaults-available-bundles)       ; => (base)
+(leaf-defaults-available-presets 'base) ; packages in application order
+#+end_src
+
+The =base= bundle applies presets for =cus-edit=, =cus-start=, =delsel=,
+=files=, =paren=, =simple=, =startup=, =flycheck=, and =company=.
+Applying it changes Emacs settings and can install third-party packages:
 
 #+begin_src emacs-lisp
 (leaf-defaults-recipe--leaf-defaults/base)

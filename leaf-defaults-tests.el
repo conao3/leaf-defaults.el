@@ -53,35 +53,65 @@
 
     ((leaf helm
        :ensure t
-       :defaults conao3)
+       :defaults community)
      (prog1 'helm
        (leaf-handler-package helm helm nil)
-       (leaf-keywords-defaults--conao3/helm)))
+       (leaf-keywords-defaults--community/helm)))
 
     ((leaf helm
        :ensure t
-       :defaults conao3 garario3)
+       :defaults community local)
      (prog1 'helm
        (leaf-handler-package helm helm nil)
-       (leaf-keywords-defaults--conao3/helm)
-       (leaf-keywords-defaults--garario3/helm)))
+       (leaf-keywords-defaults--community/helm)
+       (leaf-keywords-defaults--local/helm)))
 
     ((leaf helm
        :ensure t
-       :defaults conao3
-       :defaults garario3)
+       :defaults community
+       :defaults local)
      (prog1 'helm
        (leaf-handler-package helm helm nil)
-       (leaf-keywords-defaults--conao3/helm)
-       (leaf-keywords-defaults--garario3/helm)))
+       (leaf-keywords-defaults--community/helm)
+       (leaf-keywords-defaults--local/helm)))
+
+    ((leaf paren
+       :defaults (t nil "leaf") leaf
+       :defaults community "community" local)
+     (prog1 'paren
+       (leaf-keywords-defaults--leaf/paren)
+       (leaf-keywords-defaults--community/paren)
+       (leaf-keywords-defaults--local/paren)))
 
     ((leaf helm
        :ensure t
        :defaults nil
-       :defaults conao3
-       :defaults garario3)
+       :defaults community
+       :defaults local)
      (prog1 'helm
        (leaf-handler-package helm helm nil)))))
+
+(cort-deftest leaf-defaults/preset-catalog
+  '((:equal
+     (let* ((recipe-loaded (featurep 'leaf-defaults-recipe))
+            (presets (leaf-defaults-available-presets))
+            (bundles (leaf-defaults-available-bundles))
+            (base (leaf-defaults-available-presets 'base)))
+       (setcar presets 'changed)
+       (setcar bundles 'changed)
+       (setcar base 'changed)
+       (list (leaf-defaults-available-presets)
+             (leaf-defaults-available-bundles)
+             (leaf-defaults-available-presets 'base)
+             (eq recipe-loaded (featurep 'leaf-defaults-recipe))
+             (condition-case nil
+                 (leaf-defaults-available-presets 'unknown)
+               (user-error 'unknown))))
+     '((company cus-edit cus-start ddskk-posframe delsel files flycheck
+                ivy leaf-keywords paren posframe simple skk startup)
+       (base)
+       (cus-edit cus-start delsel files paren simple startup flycheck company)
+       t unknown))))
 
 (cort-deftest leaf-defaults/bundled-preset
   '((:equal
@@ -92,6 +122,78 @@
            (eval '(leaf paren :defaults t))
            show-paren-delay)))
      0.1)))
+
+(cort-deftest leaf-defaults/base-bundle
+  '((:equal
+     (progn
+       (require 'leaf-defaults-recipe)
+       (let ((packages (leaf-defaults-available-presets))
+             providers
+             calls)
+         (dolist (package packages)
+           (let ((provider (intern (format "leaf-keywords-defaults--leaf/%s" package))))
+             (when (and (fboundp provider)
+                        (not (autoloadp (symbol-function provider))))
+               (push (cons provider (symbol-function provider)) providers))))
+         (unwind-protect
+             (progn
+               (dolist (entry providers)
+                 (let ((provider (car entry)))
+                   (fset provider
+                         (apply-partially (lambda (name) (push name calls)) provider))))
+               (leaf-defaults-recipe--leaf-defaults/base)
+               (list (= (length providers) (length packages)) (nreverse calls)))
+           (dolist (entry providers)
+             (fset (car entry) (cdr entry))))))
+     '(t (leaf-keywords-defaults--leaf/cus-edit
+          leaf-keywords-defaults--leaf/cus-start
+          leaf-keywords-defaults--leaf/delsel
+          leaf-keywords-defaults--leaf/files
+          leaf-keywords-defaults--leaf/paren
+          leaf-keywords-defaults--leaf/simple
+          leaf-keywords-defaults--leaf/startup
+          leaf-keywords-defaults--leaf/flycheck
+          leaf-keywords-defaults--leaf/company)))))
+
+(defvar leaf-defaults-test--calls nil
+  "Providers invoked during the custom preset test.")
+
+(cort-deftest leaf-defaults/custom-providers
+  '((:equal
+     (let ((leaf-defaults-test--calls nil))
+       (cl-letf (((symbol-function 'leaf-keywords-defaults--local/preset-test) nil)
+                 ((symbol-function 'leaf-keywords-defaults--leaf/preset-test) nil))
+         (eval '(leaf preset-test
+                  :convert-defaults local
+                  :config (push 'local leaf-defaults-test--calls)))
+         (eval '(leaf preset-test
+                  :convert-defaults t
+                  :config (push 'built-in leaf-defaults-test--calls)))
+         (eval '(leaf preset-test :when nil :defaults local t))
+         (eval '(leaf preset-test :defaults nil local t))
+         (eval '(leaf preset-test :defaults "local" t local leaf))
+         (nreverse leaf-defaults-test--calls)))
+     '(local built-in))))
+
+(cort-deftest leaf-defaults/cus-start-without-gui-modes
+  '((:equal
+     (let ((original-indent-tabs-mode (default-value 'indent-tabs-mode))
+           settings translated)
+       (unwind-protect
+           (cl-letf (((symbol-function 'tool-bar-mode) nil)
+                     ((symbol-function 'scroll-bar-mode) nil)
+                     ((symbol-function 'customize-set-variable)
+                      (lambda (variable value &rest _)
+                        (push (cons variable value) settings)))
+                     ((symbol-function 'keyboard-translate)
+                      (lambda (from to) (setq translated (list from to)))))
+             (eval '(leaf cus-start :defaults t)))
+         (setq-default indent-tabs-mode original-indent-tabs-mode))
+       (list (assq 'tool-bar-mode settings)
+             (assq 'scroll-bar-mode settings)
+             (assq 'text-quoting-style settings)
+             translated))
+     '(nil nil (text-quoting-style . straight) (8 127)))))
 
 (cort-deftest leaf-defaults/runtime-paths
   '((:equal
