@@ -195,6 +195,23 @@
              translated))
      '(nil nil (text-quoting-style . straight) (8 127)))))
 
+(cort-deftest leaf-defaults/cus-start-short-answers
+  '((:equal
+     (let ((original-indent-tabs-mode (default-value 'indent-tabs-mode))
+           settings)
+       (unwind-protect
+           (cl-letf (((symbol-function 'yes-or-no-p) (symbol-function 'yes-or-no-p))
+                     ((symbol-function 'customize-set-variable)
+                      (lambda (variable value &rest _)
+                        (push (cons variable value) settings)))
+                     ((symbol-function 'keyboard-translate) #'ignore))
+             (eval '(leaf cus-start :defaults t))
+             (if (boundp 'use-short-answers)
+                 (cdr (assq 'use-short-answers settings))
+               (eq (symbol-function 'yes-or-no-p) 'y-or-n-p)))
+         (setq-default indent-tabs-mode original-indent-tabs-mode)))
+     t)))
+
 (cort-deftest leaf-defaults/runtime-paths
   '((:equal
      (let ((user-emacs-directory (file-name-as-directory

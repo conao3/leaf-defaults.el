@@ -168,8 +168,9 @@
       (customize-set-variable 'scroll-bar-mode nil))
     (setq-default indent-tabs-mode nil)
     (customize-set-variable 'text-quoting-style 'straight)
-    (when (boundp 'use-short-answers)
-      (customize-set-variable 'use-short-answers t))
+    (if (boundp 'use-short-answers)
+        (customize-set-variable 'use-short-answers t)
+      (fset 'yes-or-no-p #'y-or-n-p))
     (keyboard-translate 8 127))
 
   (leaf ddskk-posframe
