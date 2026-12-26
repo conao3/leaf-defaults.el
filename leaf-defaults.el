@@ -132,7 +132,11 @@ If FORCE is non-nil, replace the previous registrations with current settings."
              (previous (alist-get target leaf-defaults--registered))
              (current (copy-tree (symbol-value (cdr entry))))
              (entries (symbol-value target))
-             (start (and previous (cl-search previous entries :test #'eq))))
+             ;; Prefer the original objects.  After copy-tree, match only
+             ;; one complete block so unrelated equal rules stay in place.
+             (start (and previous
+                         (or (cl-search previous entries :test #'eq)
+                             (cl-search previous entries :test #'equal)))))
         (when start
           (setq entries (append (cl-subseq entries 0 start)
                                 (nthcdr (+ start (length previous)) entries))))

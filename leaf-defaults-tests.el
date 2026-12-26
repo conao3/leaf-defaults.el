@@ -290,6 +290,27 @@
                  (memq :convert-defaults leaf-keywords)))))
      '(t nil))))
 
+(cort-deftest leaf-defaults/force-init-copied-rules
+              '((:equal
+                 (let* ((leaf-defaults--registered (copy-alist leaf-defaults--registered))
+                        (leaf-keywords-before-protection leaf-keywords-before-protection)
+                        (leaf-keywords-after-conditions leaf-keywords-after-conditions)
+                        (leaf-keywords--installed-keywords leaf-keywords--installed-keywords)
+                        (leaf-keywords--installed-normalize leaf-keywords--installed-normalize)
+                        (leaf-keywords leaf-keywords)
+                        (leaf-normalize leaf-normalize)
+                        (foreign (list (copy-tree (cadr leaf-defaults-normalize))
+                                       '((eq leaf--key :other) nil)))
+                        (leaf-keywords-normalize
+                         (cons (car foreign) (append (copy-tree leaf-defaults-normalize)
+                                                     (cdr foreign))))
+                        (leaf-defaults-normalize nil))
+                   (leaf-defaults-init t)
+                   (leaf-defaults-init t)
+                   (list (equal leaf-keywords-normalize foreign)
+                         (equal leaf-normalize (append foreign leaf-keywords-raw-normalize))))
+                 '(t t))))
+
 (cort-deftest leaf-defaults/posframe-after-graphic-frame
   '((:equal
      (progn
@@ -319,7 +340,5 @@
            (run-hook-with-args 'after-make-frame-functions (selected-frame))
            (list terminal-hook terminal-loads loads after-make-frame-functions))))
      '(nil 0 1 nil))))
-
-;; (provide 'leaf-defaults-tests)
 
 ;;; leaf-defaults-tests.el ends here
